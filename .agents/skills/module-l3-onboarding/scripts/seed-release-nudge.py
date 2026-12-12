@@ -1,6 +1,7 @@
 """Seed a new release-nudge.yaml from a pinned ODH manifests-config.yaml."""
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -65,6 +66,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--platform", choices=("odh", "rhoai"), required=True)
     parser.add_argument("--params-env", type=Path, help="approved overlay fallback for missing pins")
+    parser.add_argument("--snapshot-image-key", help="declared controller key to seed as a self-reference")
     args = parser.parse_args()
 
     try:
@@ -84,9 +86,15 @@ def main():
                 raise ValueError(f"{args.related_images}: invalid or duplicate image name {name!r}")
             names.append(name)
 
+        if args.snapshot_image_key and args.snapshot_image_key not in names:
+            raise ValueError(f"snapshot image key is not declared: {args.snapshot_image_key}")
+
         pins = {}
         missing = []
         for name in names:
+            if name == args.snapshot_image_key:
+                pins[name] = "{{" + name + "}}"
+                continue
             entry = overrides.get(name)
             image = entry.get(args.platform) if isinstance(entry, dict) else None
             base = image.get("base") if isinstance(image, dict) else None
@@ -113,7 +121,8 @@ def main():
             raise ValueError(f"missing or invalid {args.platform} pins: {', '.join(missing)}")
 
         with args.output.open("x", encoding="utf-8") as output:
-            yaml.safe_dump({name: pins[name] for name in names}, output, sort_keys=False)
+            json.dump({name: pins[name] for name in names}, output, indent=2)
+            output.write("\n")
     except (OSError, ValueError, yaml.YAMLError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 

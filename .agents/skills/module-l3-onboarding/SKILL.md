@@ -112,9 +112,10 @@ Create `<config-dir>/related-images.yaml` before generation:
    handler and confirm them against the rendered controller Deployment.
 2. Remove duplicates and decide explicitly how optional/product-specific keys
    are handled.
-3. Keep the controller image key out when the candidate controller image is
-   supplied separately from the Snapshot; otherwise include it only when the
-   module contract and nudge source explicitly own it.
+3. Declare the controller image key when it is injected as an environment
+   variable. Seed its nudge entry as a self-reference such as `"{{RELATED_IMAGE_CONTROLLER}}"`.
+   Before deployment, replace that marker with the exact candidate Snapshot
+   digest in the generated runtime files.
 4. Write names only—never values—in this file:
 
    ```yaml
@@ -189,8 +190,8 @@ odh-platform-tools module lint \
   --related-images-file <config-dir>/related-images.yaml
 ```
 
-This verifies every human-maintained related-image name has a nonempty nudge
-entry. Extra nudge entries are allowed. If only one image file is supplied, the
+Use the resolved nudge file for this check when the checked-in file declares
+a Snapshot self-reference. Every declared name must resolve to a digest. If only one image file is supplied, the
 tooling reports that image checking was skipped; an active L3 gate must supply
 both files.
 
