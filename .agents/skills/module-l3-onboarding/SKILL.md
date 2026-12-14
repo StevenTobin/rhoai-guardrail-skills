@@ -245,8 +245,10 @@ Only after Stage 1 and runtime rehearsal pass:
 
 1. Validate Snapshot source repository, revision, branch, Component, and
    candidate operator image digest.
-2. Add/verify nudge routes and exact Renovate `fileMatch` for the confirmed
-   nudge path.
+2. Configure [nudge routing](references/konflux-wiring.md#step-2--configure-nudge-routes)
+   through the tenant's active `NudgeConfig` or fall back to
+   `spec.build-nudges-ref` on operand producer Components. Verify the exact
+   Renovate `fileMatch` for the confirmed nudge path.
 3. Render a new module PipelineRun under `integration-tests/<module>/` in
    `odh-konflux-central`. Keep separate
    `deploy-module`, `core-tck`, and `shift-left` tasks.

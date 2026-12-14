@@ -55,7 +55,8 @@ matched to evidence in the checked-out configuration.
 
 ## Step 2 — Configure nudge routes
 
-Add one route under the existing tenant `NudgeConfig.spec.nudges` for each
+Check the target tenant's effective Kustomization in `konflux-release-data`.
+If it includes a `NudgeConfig`, add one route under `spec.nudges` for each
 verified operand producer:
 
 ```yaml
@@ -65,7 +66,24 @@ verified operand producer:
     component: <module-operator-component>
 ```
 
-Verify that:
+If the effective tenant configuration has no `NudgeConfig`, add the receiving
+module-operator Component's name to `spec.build-nudges-ref` on each verified
+operand producer Component. Preserve existing entries and add the receiver
+only once. Keep each producer-to-receiver route in a single routing mechanism.
+
+```yaml
+# On the operand producer Component
+spec:
+  build-nudges-ref:
+    - <module-operator-component>
+```
+
+Edit the producer Component source selected by the tenant's Kustomization in
+`konflux-release-data`. If `odh-konflux-central` maintains a copy of that
+Component, synchronize the same entry in its matching CI or release manifest
+under `gitops/`. Follow any documented generation workflow for those copies.
+
+For either routing mechanism, verify that:
 
 - both Components exist in the same intended tenant namespace;
 - the source Component produces the image used by the related-image key;
@@ -73,10 +91,6 @@ Verify that:
   file;
 - duplicate routes do not already exist;
 - existing Notebook, ODH operator, bundle, and shared routing remain unchanged.
-
-If the tenant still uses legacy `build-nudges-ref`, record the migration as a
-separate dependency. Do not enable a new `NudgeConfig` model without reviewing
-its effect on the entire namespace.
 
 ## Step 3 — Configure Renovate matching
 
@@ -162,7 +176,8 @@ Compare the reviewed tenant resources with the matching resources under
 
 Mirror only the resources that the central repository owns:
 
-- nudge routes in `gitops/nudge-config.yaml`;
+- active `NudgeConfig` routes, where the central repository mirrors them;
+- producer Component `spec.build-nudges-ref` entries when using the fallback;
 - receiving Components in the appropriate CI or release component file;
 - matching Renovate ConfigMaps and Component annotations;
 - ITS resources in the central integration-test-scenario file.
@@ -175,7 +190,8 @@ Keep these concepts distinct:
 - committed names-only `related-images.yaml`;
 - workspace-generated resolved image values;
 - module-owned `release-nudge.yaml`;
-- tenant `NudgeConfig` routes;
+- the active tenant route, expressed as `NudgeConfig` or
+  `spec.build-nudges-ref`;
 - GitOps mirrors of those routes.
 
 If central already mirrors the module's nudge file, refresh it from the exact
@@ -194,7 +210,8 @@ Before asking to publish, validate locally as far as repository access permits:
 - Kustomize renders the affected tenant resources;
 - referenced Components, ConfigMaps, and PipelineRuns exist in the selected
   repository revision;
-- nudge routes are unique and point to the intended Components;
+- rendered nudge routes are unique, point from the intended producers to the
+  receiving operator, and agree across the tenant manifests and their mirrors;
 - Renovate `fileMatch` matches the actual nudge-file path;
 - ITS parameters exactly match the PipelineRun contract;
 - the PipelineRun passes Tekton admission validation;
